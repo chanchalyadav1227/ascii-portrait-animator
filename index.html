@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HD Animated ASCII Portrait</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background-color: #050507;
+      color: #ffffff;
+      font-family: 'Courier New', Courier, monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+    .controls {
+      position: fixed;
+      top: 15px;
+      z-index: 10;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: rgba(15, 15, 22, 0.9);
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: 1px solid #2c2c3a;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(8px);
+    }
+    input[type="file"] {
+      display: none;
+    }
+    .btn {
+      background: #1e1e2f;
+      color: #fff;
+      border: 1px solid #4a4a68;
+      padding: 7px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: bold;
+      transition: 0.2s;
+    }
+    .btn:hover {
+      background: #323252;
+      border-color: #8888bb;
+    }
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #ccc;
+    }
+    select, input[type="range"] {
+      accent-color: #00e5ff;
+      cursor: pointer;
+    }
+    select {
+      background: #1e1e2f;
+      color: #fff;
+      border: 1px solid #4a4a68;
+      padding: 5px 8px;
+      border-radius: 5px;
+      font-family: inherit;
+      font-size: 12px;
+    }
+    canvas {
+      display: block;
+      margin-top: 40px;
+      max-width: 96vw;
+      max-height: 86vh;
+    }
+    .hint {
+      position: fixed;
+      bottom: 12px;
+      font-size: 12px;
+      color: #666;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="controls">
+    <label for="imageUpload" class="btn">📁 Photo Chunein</label>
+    <input type="file" id="imageUpload" accept="image/*">
+    
+    <div class="control-group">
+      <label for="detailSlider">Detail:</label>
+      <input type="range" id="detailSlider" min="3" max="8" value="4" step="1">
+    </div>
+
+    <div class="control-group">
+      <label for="contrastSlider">Sharpness:</label>
+      <input type="range" id="contrastSlider" min="1" max="2.5" value="1.4" step="0.1">
+    </div>
+
+    <div class="control-group">
+      <label for="colorMode">Color:</label>
+      <select id="colorMode">
+        <option value="original">Original HD</option>
+        <option value="cyber">Cyber Cyan/Pink</option>
+        <option value="matrix">Matrix Green</option>
+        <option value="gold">Golden Glow</option>
+      </select>
+    </div>
+
+    <button class="btn" id="replayBtn">🔄 Replay</button>
+  </div>
+
+  <canvas id="asciiCanvas"></canvas>
+  <div class="hint">Mouse ko photo par ghumayein • Detail slider ko left karne par aur zyada HD dikhega</div>
+
+  <script>
+    const canvas = document.getElementById('asciiCanvas');
+    const ctx = canvas.getContext('2d');
+    const imageUpload = document.getElementById('imageUpload');
+    const replayBtn = document.getElementById('replayBtn');
+    const detailSlider = document.getElementById('detailSlider');
+    const contrastSlider = document.getElementById('contrastSlider');
+    const colorMode = document.getElementById('colorMode');
+
+    // Zyada detailed ASCII gradient (dark se lekar ultra-bright tak)
+    const ASCII_CHARS = " .'`^\",:;Il!i><~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$";
+
+    let particles = [];
+    let animationId;
+    let currentImage = null;
+    let currentCellSize = 4;
+    const mouse = { x: -9999, y: -9999, radius: 65 };
+
+    canvas.addEventListener('mousemove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      mouse.x = e.clientX - rect.left;
+      mouse.y = e.clientY - rect.top;
+    });
+
+    canvas.addEventListener('mouseleave', () => {
+      mouse.x = -9999;
+      mouse.y = -9999;
+    });
+
+    class AsciiParticle {
+      constructor(targetX, targetY, char, color) {
+        this.targetX = targetX;
+        this.targetY = targetY;
+
+        // Smooth wave/vortex scatter entry
+        const angle = Math.random() * Math.PI * 2;
+        const distance = Math.random() * 280 + 40;
+        this.x = (canvas.width / 2) + Math.cos(angle) * distance;
+        this.y = (canvas.height / 2) + Math.sin(angle) * distance;
+
+        this.char = char;
+        this.color = color;
+        this.ease = 0.05 + Math.random() * 0.04;
+        this.vx = 0;
+        this.vy = 0;
+      }
+
+      update() {
+        const dxMouse = this.x - mouse.x;
+        const dyMouse = this.y - mouse.y;
+        const distMouse = Math.sqrt(dxMouse * dxMouse + dyMouse * dyMouse);
+
+        if (distMouse < mouse.radius) {
+          const force = (mouse.radius - distMouse) / mouse.radius;
+          const angle = Math.atan2(dyMouse, dxMouse);
+          this.vx += Math.cos(angle) * force * 3.5;
+          this.vy += Math.sin(angle) * force * 3.5;
+        }
+
+        this.vx += (this.targetX - this.x) * this.ease;
+        this.vy += (this.targetY - this.y) * this.ease;
+
+        this.vx *= 0.80;
+        this.vy *= 0.80;
+
+        this.x += this.vx;
+        this.y += this.vy;
+      }
+
+      draw() {
+        ctx.fillStyle = this.color;
+        ctx.fillText(this.char, this.x, this.y);
+      }
+    }
+
+    function getFormattedColor(r, g, b, brightness) {
+      const mode = colorMode.value;
+      if (mode === 'matrix') {
+        return `rgb(0, ${Math.min(255, brightness + 40)}, ${Math.floor(brightness * 0.35)})`;
+      } else if (mode === 'cyber') {
+        return brightness > 130 ? `rgb(0, 240, 255)` : `rgb(255, 40, 140)`;
+      } else if (mode === 'gold') {
+        return `rgb(${Math.min(255, brightness + 50)}, ${Math.floor(brightness * 0.8)}, 20)`;
+      }
+      // Original HD colors ko thoda boost karna taaki dark screen par chamke
+      const boost = 1.25;
+      return `rgb(${Math.min(255, Math.floor(r * boost))}, ${Math.min(255, Math.floor(g * boost))}, ${Math.min(255, Math.floor(b * boost))})`;
+    }
+
+    function processImage(img) {
+      if (animationId) cancelAnimationFrame(animationId);
+      particles = [];
+
+      currentCellSize = parseInt(detailSlider.value);
+      const contrast = parseFloat(contrastSlider.value);
+
+      // High-resolution canvas scaling
+      const maxWidth = Math.min(window.innerWidth * 0.9, 820);
+      const maxHeight = Math.min(window.innerHeight * 0.82, 760);
+      const scale = Math.min(maxWidth / img.width, maxHeight / img.height);
+
+      canvas.width = Math.floor(img.width * scale);
+      canvas.height = Math.floor(img.height * scale);
+
+      const tempCanvas = document.createElement('canvas');
+      const tempCtx = tempCanvas.getContext('2d');
+      tempCanvas.width = canvas.width;
+      tempCanvas.height = canvas.height;
+      tempCtx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+      const imageData = tempCtx.getImageData(0, 0, canvas.width, canvas.height).data;
+
+      for (let y = 0; y < canvas.height; y += currentCellSize) {
+        for (let x = 0; x < canvas.width; x += currentCellSize) {
+          const index = (y * canvas.width + x) * 4;
+          let r = imageData[index];
+          let g = imageData[index + 1];
+          let b = imageData[index + 2];
+          const a = imageData[index + 3];
+
+          // Contrast enhancement taaki face features crisp dikhein
+          r = Math.min(255, Math.max(0, ((r - 128) * contrast) + 128));
+          g = Math.min(255, Math.max(0, ((g - 128) * contrast) + 128));
+          b = Math.min(255, Math.max(0, ((b - 128) * contrast) + 128));
+
+          const brightness = (0.299 * r + 0.587 * g + 0.114 * b);
+
+          if (a > 128 && brightness > 22) {
+            const charIndex = Math.floor((brightness / 255) * (ASCII_CHARS.length - 1));
+            const char = ASCII_CHARS[charIndex];
+            const color = getFormattedColor(r, g, b, brightness);
+            particles.push(new AsciiParticle(x, y, char, color));
+          }
+        }
+      }
+
+      animate();
+    }
+
+    function animate() {
+      ctx.fillStyle = 'rgba(5, 5, 7, 0.45)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Font size cellSize ke hisab se auto-adjust hoga
+      const fontSize = currentCellSize + 2;
+      ctx.font = `bold ${fontSize}px "Courier New", monospace`;
+      ctx.textBaseline = 'top';
+
+      for (let i = 0; i < particles.length; i++) {
+        particles[i].update();
+        particles[i].draw();
+      }
+
+      animationId = requestAnimationFrame(animate);
+    }
+
+    imageUpload.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const img = new Image();
+        img.onload = () => {
+          currentImage = img;
+          processImage(img);
+        };
+        img.src = event.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Live sliders & controls change
+    detailSlider.addEventListener('change', () => { if (currentImage) processImage(currentImage); });
+    contrastSlider.addEventListener('change', () => { if (currentImage) processImage(currentImage); });
+    colorMode.addEventListener('change', () => { if (currentImage) processImage(currentImage); });
+    replayBtn.addEventListener('click', () => { if (currentImage) processImage(currentImage); });
+  </script>
+</body>
+</html>
