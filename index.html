@@ -93,7 +93,7 @@
 <body>
 
   <div class="controls">
-    <label for="imageUpload" class="btn">📁 Photo Chunein</label>
+    <label for="imageUpload" class="btn">📁select photo </label>
     <input type="file" id="imageUpload" accept="image/*">
     
     <div class="control-group">
@@ -120,7 +120,7 @@
   </div>
 
   <canvas id="asciiCanvas"></canvas>
-  <div class="hint">Mouse ko photo par ghumayein • Detail slider ko left karne par aur zyada HD dikhega</div>
+  <div class="hint"> chanchal yadav •from forbesganj </div>
 
   <script>
     const canvas = document.getElementById('asciiCanvas');
@@ -131,7 +131,7 @@
     const contrastSlider = document.getElementById('contrastSlider');
     const colorMode = document.getElementById('colorMode');
 
-    // Zyada detailed ASCII gradient (dark se lekar ultra-bright tak)
+   
     const ASCII_CHARS = " .'`^\",:;Il!i><~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$";
 
     let particles = [];
@@ -206,7 +206,7 @@
       } else if (mode === 'gold') {
         return `rgb(${Math.min(255, brightness + 50)}, ${Math.floor(brightness * 0.8)}, 20)`;
       }
-      // Original HD colors ko thoda boost karna taaki dark screen par chamke
+
       const boost = 1.25;
       return `rgb(${Math.min(255, Math.floor(r * boost))}, ${Math.min(255, Math.floor(g * boost))}, ${Math.min(255, Math.floor(b * boost))})`;
     }
@@ -294,7 +294,7 @@
       reader.readAsDataURL(file);
     });
 
-    // Live sliders & controls change
+    
     detailSlider.addEventListener('change', () => { if (currentImage) processImage(currentImage); });
     contrastSlider.addEventListener('change', () => { if (currentImage) processImage(currentImage); });
     colorMode.addEventListener('change', () => { if (currentImage) processImage(currentImage); });
